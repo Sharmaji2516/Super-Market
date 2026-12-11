@@ -489,6 +489,7 @@ export async function saveApprovalAdmin(data) {
       name: data.name || email.split('@')[0],
       role: 'approval_admin',
       isActive: data.isActive !== undefined ? Boolean(data.isActive) : true,
+      permissions: data.permissions || { canAdd: true, canEdit: true, canApprove: false },
       updatedAt: Date.now(),
       notes: data.notes || '',
       passwordHint: data.passwordHint || '' // Optional label or hint for Super Admin reference
@@ -555,6 +556,28 @@ export function listenToUserStatus(email, onDisabledCallback) {
   }, (err) => {
     console.warn("User status guard warning:", err);
   });
+}
+
+export async function getUserPermissions(email) {
+  const normEmail = (email || '').trim().toLowerCase();
+  if (!normEmail) return { canAdd: true, canEdit: true, canApprove: false };
+  if (SUPER_ADMIN_WHITELIST.includes(normEmail)) {
+    return { canAdd: true, canEdit: true, canApprove: true };
+  }
+  try {
+    const docSnap = await getDoc(doc(db, "approval_admins", normEmail));
+    if (docSnap.exists()) {
+      const p = docSnap.data().permissions || {};
+      return {
+        canAdd: p.canAdd !== false,
+        canEdit: p.canEdit !== false,
+        canApprove: p.canApprove === true
+      };
+    }
+  } catch (e) {
+    console.warn("Permissions fetch notice:", e);
+  }
+  return { canAdd: true, canEdit: true, canApprove: false };
 }
 
 export async function sendAdminPasswordReset(email) {

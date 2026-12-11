@@ -1261,8 +1261,38 @@
           <i class="fa-solid fa-clipboard-list"></i> My Submissions
           <span class="tab-badge" id="badge-my-pending">0</span>
         </button>
+        <button class="tab-btn" id="tab-btn-approvals" style="display: none;" onclick="switchProductTab('approvals')">
+          <i class="fa-solid fa-shield-check"></i> Pending Approvals
+          <span class="tab-badge" id="badge-staff-approvals" style="background: #7c3aed; color: white;">0</span>
+        </button>
       </div>
     </div>
+
+    <!-- TAB 3: PENDING APPROVALS (Only visible if Super Admin granted Approve permission) -->
+    <section id="tab-approvals" class="tab-content">
+      <div class="table-container" style="background: white; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;">
+        <div style="padding: 18px 22px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; background: #faf5ff;">
+          <div>
+            <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: #5b21b6;"><i class="fa-solid fa-shield-check"></i> Product Approval Queue</h3>
+            <p style="margin: 4px 0 0; font-size: 0.8rem; color: #6b7280;">Review and approve/reject pending product additions and edits.</p>
+          </div>
+        </div>
+        <div style="overflow-x: auto;">
+          <table class="data-table" style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr>
+                <th>TYPE</th>
+                <th>PRODUCT</th>
+                <th>SUBMITTED BY</th>
+                <th>DATE</th>
+                <th style="text-align: right;">ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="staff-approvals-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
     <!-- TAB 1: PRODUCT CATALOG -->
     <section id="tab-catalog" class="tab-content active">
@@ -1581,7 +1611,7 @@
 
   <!-- Application Logic -->
   <script type="module">
-    import { auth, ensureFirebaseAuth, getProductsFromFirebase, listenForProducts, submitProductRequest, listenForProductRequests, getUserRole, listenToUserStatus } from './firebase-config.js?v=1.4.2';
+    import { auth, ensureFirebaseAuth, getProductsFromFirebase, listenForProducts, submitProductRequest, listenForProductRequests, getUserRole, listenToUserStatus, getUserPermissions, approveProductRequest, rejectProductRequest } from './firebase-config.js?v=1.4.2';
     import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
     let rawProducts = [];
@@ -1599,6 +1629,7 @@
           return reqEmail === normUser;
         });
       }
+      if (window.renderStaffApprovalsQueue) window.renderStaffApprovalsQueue();
 
       const emailLabel = document.getElementById('my-submissions-email');
       if (emailLabel && normUser) {
@@ -1663,6 +1694,76 @@
     };
 
     // Auth verification
+    window.renderStaffApprovalsQueue = () => {
+      const pending = allRequests.filter(r => r.status === 'pending');
+      const badge = document.getElementById('badge-staff-approvals');
+      if (badge) badge.textContent = pending.length;
+
+      const tbody = document.getElementById('staff-approvals-body');
+      if (!tbody) return;
+      if (pending.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 40px; color: #64748b; font-weight: 600;">No pending requests to review!</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pending.map(r => {
+        const p = r.proposedData || {};
+        const isEdit = r.requestType === 'edit';
+        const d = r.submittedAt ? new Date(r.submittedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Recently';
+        const imgUrl = resolveDirectImageUrl(p.image) || 'assets/placeholder.png';
+        return `
+          <tr style="border-bottom: 1px solid #f1f5f9; transition: background 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='white'">
+            <td style="padding: 16px 20px; vertical-align: middle;">
+              ${isEdit
+                ? `<span style="background:#e0f2fe;color:#0369a1;padding:5px 10px;border-radius:8px;font-weight:800;font-size:0.75rem;display:inline-flex;align-items:center;gap:5px;"><i class="fa-solid fa-pen"></i> EDIT #${r.targetProductId}</span>`
+                : `<span style="background:#dcfce7;color:#15803d;padding:5px 10px;border-radius:8px;font-weight:800;font-size:0.75rem;display:inline-flex;align-items:center;gap:5px;"><i class="fa-solid fa-plus"></i> NEW PRODUCT</span>`}
+            </td>
+            <td style="padding: 16px 20px; vertical-align: middle;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <img src="${imgUrl}" style="width: 46px; height: 46px; border-radius: 10px; object-fit: cover; background: #f1f5f9; border: 1px solid #e2e8f0; flex-shrink: 0;" onerror="this.src='https://placehold.co/80x80?text=No+Img'">
+                <div>
+                  <div style="font-weight: 800; color: #0f172a; font-size: 0.92rem; margin-bottom: 2px;">${p.name || 'Untitled'}</div>
+                  <div style="font-size: 0.76rem; color: #64748b; font-weight: 600;">${p.category || 'General'} &bull; ₹${p.price || 0} ${p.unit ? `(${p.unit})` : ''}</div>
+                </div>
+              </div>
+            </td>
+            <td style="padding: 16px 20px; vertical-align: middle;">
+              <span style="font-size: 0.82rem; font-weight: 600; color: #334155; display: inline-flex; align-items: center; gap: 6px;">
+                <i class="fa-regular fa-user" style="color: #64748b;"></i> ${r.submittedByEmail || 'Staff'}
+              </span>
+            </td>
+            <td style="padding: 16px 20px; vertical-align: middle; font-size: 0.82rem; color: #64748b;">${d}</td>
+            <td style="padding: 16px 20px; vertical-align: middle; text-align: right; white-space: nowrap;">
+              <button type="button" onclick="window.staffApproveRequest('${r.id}')" style="background:#10b981;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:800;font-size:0.78rem;cursor:pointer;margin-right:6px;box-shadow:0 2px 6px rgba(16,185,129,0.25);"><i class="fa-solid fa-check"></i> Accept</button>
+              <button type="button" onclick="window.staffRejectRequest('${r.id}')" style="background:#ef4444;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:800;font-size:0.78rem;cursor:pointer;box-shadow:0 2px 6px rgba(239,68,68,0.25);"><i class="fa-solid fa-xmark"></i> Reject</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.staffApproveRequest = async (reqId) => {
+      const req = allRequests.find(r => r.id === reqId);
+      if (!req) return;
+      try {
+        await approveProductRequest(reqId, currentUserEmail, rawProducts || []);
+        showToast('Request approved & published live!', 'success');
+      } catch (e) {
+        showToast('Approval failed: ' + e.message, 'error');
+      }
+    };
+
+    window.staffRejectRequest = async (reqId) => {
+      const reason = prompt('Reason for rejection (optional):', 'Incorrect details');
+      if (reason === null) return;
+      try {
+        await rejectProductRequest(reqId, reason, currentUserEmail);
+        showToast('Request rejected.', 'info');
+      } catch (e) {
+        showToast('Reject failed: ' + e.message, 'error');
+      }
+    };
+
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         currentUserEmail = (user.email || currentUserEmail || '').trim().toLowerCase();
@@ -1677,6 +1778,17 @@
           window.location.href = 'login.html';
           return;
         }
+
+        const perms = await getUserPermissions(currentUserEmail);
+        const approvalsTabBtn = document.getElementById('tab-btn-approvals');
+        if (approvalsTabBtn) {
+          approvalsTabBtn.style.display = perms.canApprove ? 'inline-flex' : 'none';
+        }
+        const addBtn = document.querySelector('[onclick*="openAddModal"]');
+        if (addBtn) {
+          addBtn.style.display = perms.canAdd ? 'inline-flex' : 'none';
+        }
+        window.renderStaffApprovalsQueue && window.renderStaffApprovalsQueue();
 
         // Live real-time listener: If Super Admin turns access OFF, log out immediately
         if (role === 'approval_admin') {

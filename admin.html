@@ -2110,6 +2110,24 @@
             </div>
           </div>
 
+          <!-- User Permissions Matrix -->
+          <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 11px 13px;">
+            <label style="font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 8px;">
+              <i class="fa-solid fa-sliders" style="color: #0284c7; margin-right: 4px;"></i> Staff Permissions
+            </label>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: #1e293b; cursor: pointer; background: white; padding: 6px 11px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                <input type="checkbox" id="adm-perm-add" checked style="accent-color: #059669; width: 15px; height: 15px; cursor: pointer;"> Add Product
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: #1e293b; cursor: pointer; background: white; padding: 6px 11px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                <input type="checkbox" id="adm-perm-edit" checked style="accent-color: #0284c7; width: 15px; height: 15px; cursor: pointer;"> Edit Product
+              </label>
+              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 700; color: #6d28d9; cursor: pointer; background: #f5f3ff; padding: 6px 11px; border-radius: 8px; border: 1px solid #ddd6fe;">
+                <input type="checkbox" id="adm-perm-approve" style="accent-color: #7c3aed; width: 15px; height: 15px; cursor: pointer;"> Approve / Reject Requests
+              </label>
+            </div>
+          </div>
+
           <!-- Restricted Scope Notice -->
           <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 9px 12px; display: flex; align-items: center; gap: 10px;">
             <i class="fa-solid fa-shield-halved" style="color: #059669; font-size: 0.95rem; flex-shrink: 0;"></i>
@@ -3941,7 +3959,7 @@
               </td>
               <td>
                 <div style="display: flex; align-items: center; gap: 12px;">
-                  <img src="${prod.image || 'assets/placeholder.png'}" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #f1f5f9; border: 1px solid var(--admin-border);" onerror="this.src='https://placehold.co/80x80?text=No+Img'">
+                  <img src="${resolveDirectImageUrl(prod.image) || 'assets/placeholder.png'}" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #f1f5f9; border: 1px solid var(--admin-border);" onerror="this.src='https://placehold.co/80x80?text=No+Img'">
                   <div>
                     <div style="font-weight: 800; color: var(--admin-primary); font-size: 0.9rem;">${prod.name || 'Untitled'}</div>
                     <div style="font-size: 0.75rem; color: var(--admin-muted);">${prod.category || 'General'} &bull; ₹${prod.price || 0} (${prod.unit || ''})</div>
@@ -4381,7 +4399,35 @@
         return;
       }
 
-      let html = '';
+      let html = `
+        <div class="approval-admin-card" style="background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1.5px solid #cbd5e1; border-radius: 16px; padding: 18px; box-shadow: 0 2px 10px rgba(15,23,42,0.05); position: relative; overflow: hidden;">
+          <div style="position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #0f172a, #334155);"></div>
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div style="width: 42px; height: 42px; border-radius: 12px; background: #0f172a; color: #ffc72c; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; font-weight: 800;">
+                <i class="fa-solid fa-crown"></i>
+              </div>
+              <div>
+                <h4 style="margin: 0; font-size: 0.98rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                  Super Admin
+                  <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></span>
+                </h4>
+                <div style="font-size: 0.76rem; color: #64748b; word-break: break-all;">${currentAdminEmail || 'lavsharma.it25@gmail.com'}</div>
+              </div>
+            </div>
+            <span style="font-size: 0.65rem; font-weight: 800; padding: 3px 8px; border-radius: 12px; background: #fef3c7; color: #b45309; text-transform: uppercase;">
+              MASTER
+            </span>
+          </div>
+          <div style="background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px;">
+            <span style="font-size: 0.78rem; font-weight: 900; color: #0f172a; display: block;">👑 FULL RIGHTS (ALWAYS ON)</span>
+            <span style="font-size: 0.68rem; color: #475569;">Add • Edit • Delete • Approve • Settings</span>
+          </div>
+          <div style="font-size: 0.74rem; color: #64748b; background: #ffffff; border: 1px dashed #cbd5e1; padding: 8px 12px; border-radius: 8px; text-align: center; font-weight: 600;">
+            <i class="fa-solid fa-lock" style="margin-right: 4px;"></i> Master Account (Protected)
+          </div>
+        </div>
+      `;
       approvalAdminsList.forEach((adm, idx) => {
         const isActive = adm.isActive !== false && adm.status !== 'disabled';
         const safeName = (adm.name || adm.email || '').replace(/'/g, "\\'");
@@ -4419,7 +4465,14 @@
                   ${isActive ? '🟢 ACCESS ENABLED (ON)' : '🔴 ACCESS DISABLED (OFF)'}
                 </span>
                 <span style="font-size: 0.68rem; color: ${isActive ? '#166534' : '#991b1b'};">
-                  ${isActive ? 'User can log in & add/edit products' : 'Immediate login & session lock'}
+                  ${isActive ? (() => {
+                    const p = adm.permissions || {};
+                    const list = [];
+                    if (p.canAdd !== false) list.push('Add');
+                    if (p.canEdit !== false) list.push('Edit');
+                    if (p.canApprove === true) list.push('Approve');
+                    return list.length ? 'Permissions: ' + list.join(' • ') : 'View Only';
+                  })() : 'Immediate login & session lock'}
                 </span>
               </div>
               <label class="switch-toggle" title="Click to toggle access ON / OFF">
@@ -4427,6 +4480,27 @@
                 <span class="slider"></span>
               </label>
             </div>
+
+            <!-- DIRECT 1-CLICK PERMISSION CHECKBOXES ON CARD -->
+            ${(() => {
+              const p = adm.permissions || {};
+              const canAdd = p.canAdd !== false;
+              const canEdit = p.canEdit !== false;
+              const canApprove = p.canApprove === true;
+              return `
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                  <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; font-weight: 700; color: #1e293b; cursor: pointer;">
+                    <input type="checkbox" ${canAdd ? 'checked' : ''} onchange="window.toggleStaffPermission('${adm.id}', 'canAdd', this.checked)" style="accent-color: #059669; cursor: pointer;"> Add
+                  </label>
+                  <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; font-weight: 700; color: #1e293b; cursor: pointer;">
+                    <input type="checkbox" ${canEdit ? 'checked' : ''} onchange="window.toggleStaffPermission('${adm.id}', 'canEdit', this.checked)" style="accent-color: #0284c7; cursor: pointer;"> Edit
+                  </label>
+                  <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; font-weight: 700; color: #6d28d9; cursor: pointer;">
+                    <input type="checkbox" ${canApprove ? 'checked' : ''} onchange="window.toggleStaffPermission('${adm.id}', 'canApprove', this.checked)" style="accent-color: #7c3aed; cursor: pointer;"> Approve
+                  </label>
+                </div>
+              `;
+            })()}
 
             <!-- Password reference & info -->
             <div style="font-size: 0.74rem; color: #475569; margin-bottom: 14px; background: #f8fafc; padding: 8px 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
@@ -4480,6 +4554,31 @@
       }
     };
 
+    // 1-Click Permission Checkbox Handler on Card
+    window.toggleStaffPermission = async (docId, permKey, checked) => {
+      const adm = approvalAdminsList.find(a => a.id === docId);
+      if (!adm) return;
+      const curPerms = adm.permissions || { canAdd: true, canEdit: true, canApprove: false };
+      const updatedPerms = {
+        canAdd: curPerms.canAdd !== false,
+        canEdit: curPerms.canEdit !== false,
+        canApprove: curPerms.canApprove === true,
+        [permKey]: Boolean(checked)
+      };
+      try {
+        await saveApprovalAdmin({
+          email: adm.email,
+          name: adm.name,
+          passwordHint: adm.passwordHint || '',
+          isActive: adm.isActive !== false && adm.status !== 'disabled',
+          permissions: updatedPerms
+        });
+        showToast('Staff permission updated!', 'success');
+      } catch (err) {
+        showToast('Permission update failed: ' + err.message, 'error');
+      }
+    };
+
     // Open Modal for Add
     window.openAddApprovalAdminModal = () => {
       if (approvalAdminsList.length >= 5) {
@@ -4492,6 +4591,9 @@
       document.getElementById('approval-admin-email').readOnly = false;
       document.getElementById('approval-admin-password-hint').value = '';
       document.getElementById('approval-admin-status').value = 'true';
+      document.getElementById('adm-perm-add').checked = true;
+      document.getElementById('adm-perm-edit').checked = true;
+      document.getElementById('adm-perm-approve').checked = false;
       document.getElementById('approval-admin-modal-title').textContent = 'Add Reviewer Account';
       openModal('modal-approval-admin');
     };
@@ -4506,6 +4608,10 @@
       document.getElementById('approval-admin-email').readOnly = true;
       document.getElementById('approval-admin-password-hint').value = adm.passwordHint || '';
       document.getElementById('approval-admin-status').value = (adm.isActive !== false && adm.status !== 'disabled') ? 'true' : 'false';
+      const perms = adm.permissions || {};
+      document.getElementById('adm-perm-add').checked = perms.canAdd !== false;
+      document.getElementById('adm-perm-edit').checked = perms.canEdit !== false;
+      document.getElementById('adm-perm-approve').checked = perms.canApprove === true;
       document.getElementById('approval-admin-modal-title').textContent = 'Edit Reviewer Details';
       openModal('modal-approval-admin');
     };
@@ -4518,6 +4624,11 @@
       const email = document.getElementById('approval-admin-email').value.trim().toLowerCase();
       const hint = document.getElementById('approval-admin-password-hint').value.trim();
       const isActive = document.getElementById('approval-admin-status').value === 'true';
+      const permissions = {
+        canAdd: document.getElementById('adm-perm-add').checked,
+        canEdit: document.getElementById('adm-perm-edit').checked,
+        canApprove: document.getElementById('adm-perm-approve').checked
+      };
 
       if (!email) {
         showToast('Please enter a valid email address.', 'error');
@@ -4549,7 +4660,8 @@
           email: email,
           name: name,
           passwordHint: hint,
-          isActive: isActive
+          isActive: isActive,
+          permissions: permissions
         });
 
         // If password hint is provided (min 6 chars), attempt creating Firebase Auth login credentials in background
