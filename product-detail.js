@@ -79,6 +79,33 @@ window.toggleShoppingListDrawer = (forceOpen = null) => {
   if (shouldOpen) {
     drawer.classList.add('active');
     if (backdrop) backdrop.classList.add('active');
+    let selectedVariantIdx = 0;
+    window.selectProductVariant = (idx) => {
+      const p = window.__currentProduct;
+      if (!p || !Array.isArray(p.variants) || !p.variants[idx]) return;
+      selectedVariantIdx = idx;
+      const v = p.variants[idx];
+      const priceEl = document.getElementById('pd-active-price');
+      if (priceEl) priceEl.textContent = `₹${v.price}`;
+      document.querySelectorAll('.pd-variant-pill').forEach((btn, i) => {
+        const active = i === idx;
+        btn.style.background = active ? '#14532d' : '#ffffff';
+        btn.style.color = active ? '#ffffff' : '#1e293b';
+        btn.style.borderColor = active ? '#14532d' : '#e2e8f0';
+        btn.style.boxShadow = active ? '0 4px 10px rgba(20, 83, 45, 0.2)' : '0 1px 3px rgba(0,0,0,0.04)';
+      });
+    };
+
+    window.handlePdAddToList = () => {
+      const p = window.__currentProduct;
+      if (!p) return;
+      const hasVariants = Array.isArray(p.variants) && p.variants.length > 0;
+      const activeVar = hasVariants ? p.variants[selectedVariantIdx] : null;
+      const finalPrice = activeVar ? Number(activeVar.price) : (Number(p.price) || 0);
+      const finalUnit = activeVar ? activeVar.unit : (p.unit || '');
+      window.addToShoppingList(p.id, p.name, finalPrice, Number(p.oldPrice) || 0, finalUnit, p.image || '');
+    };
+
     updateParchiUI();
   } else {
     drawer.classList.remove('active');
@@ -278,6 +305,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   listenForProducts((products) => {
     const product = products.find(p => String(p.id) === String(productId));
+    window.__currentProduct = product;
 
     if (!product) {
       container.innerHTML = `
@@ -536,8 +564,8 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="product-page-price-box" style="margin-bottom: 1.5rem; padding: 0; background: none; border: none; box-shadow: none;">
             ${(product.oldPrice && Number(product.oldPrice) > Number(product.price)) ? `
               <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 4px;">
-                <span style="font-size: 1.8rem; font-weight: 800; color: var(--text-dark);">₹${product.price}</span>
-                <span style="font-size: 1.1rem; color: #9ca3af; text-decoration: line-through;">₹${product.oldPrice}</span>
+                <span id="pd-active-price" style="font-size: 1.8rem; font-weight: 800; color: var(--text-dark);">₹${product.price}</span>
+                <span id="pd-active-old-price" style="font-size: 1.1rem; color: #9ca3af; text-decoration: line-through;">₹${product.oldPrice}</span>
                 <span style="background: #0d8320; color: white; padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: 0.75rem;">${Math.round(((Number(product.oldPrice) - Number(product.price)) / Number(product.oldPrice)) * 100)}% OFF</span>
               </div>
               <div style="color: #0d8320; font-weight: 600; font-size: 0.9rem; margin-bottom: 4px;">
@@ -545,15 +573,29 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             ` : `
               <div style="margin-bottom: 4px;">
-                <span style="font-size: 1.8rem; font-weight: 800; color: var(--text-dark);">₹${product.price}</span>
+                <span id="pd-active-price" style="font-size: 1.8rem; font-weight: 800; color: var(--text-dark);">₹${product.price}</span>
               </div>
             `}
             <div style="color: #6b7280; font-size: 0.85rem;">Inclusive of all taxes</div>
           </div>
 
+          ${(Array.isArray(product.variants) && product.variants.length > 0) ? `
+          <div id="pd-variants-box" style="margin-bottom: 1.5rem; text-align: left; display: inline-block; width: 100%; max-width: 320px;">
+            <div style="font-size: 0.72rem; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 10px;">SELECT WEIGHT / SIZE</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+              ${product.variants.map((v, idx) => `
+                <button type="button" class="pd-variant-pill ${idx === 0 ? 'active' : ''}" data-idx="${idx}" onclick="window.selectProductVariant(${idx})" style="padding: 9px 16px; border-radius: 10px; border: 1.5px solid ${idx === 0 ? '#14532d' : '#e2e8f0'}; background: ${idx === 0 ? '#14532d' : '#ffffff'}; color: ${idx === 0 ? '#ffffff' : '#1e293b'}; cursor: pointer; display: flex; flex-direction: column; align-items: center; min-width: 72px; transition: all 0.15s; box-shadow: ${idx === 0 ? '0 4px 10px rgba(20, 83, 45, 0.2)' : '0 1px 3px rgba(0,0,0,0.04)'};">
+                  <span style="font-weight: 800; font-size: 0.86rem; line-height: 1.2;">${v.unit}</span>
+                  <span style="font-weight: 600; font-size: 0.74rem; opacity: ${idx === 0 ? '0.9' : '0.7'}; margin-top: 2px;">₹${v.price}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          ` : ''}
+
           <!-- Add to Shopping List Action -->
           <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 1.5rem;">
-            <button type="button" class="btn-add-list" data-pid="${product.id}" onclick="window.addToShoppingList('${product.id}', '${(product.name || '').replace(/'/g, "\\'")}', ${Number(product.price) || 0}, ${Number(product.oldPrice) || 0}, '${(product.unit || '').replace(/'/g, "\\'")}', '${(product.image || '').replace(/'/g, "\\'")}')" style="height: 46px; font-size: 0.95rem; border-radius: 12px; padding: 0 24px; max-width: 320px; width: 100%;">
+            <button type="button" id="pd-add-list-btn" class="btn-add-list" data-pid="${product.id}" onclick="window.handlePdAddToList()" style="height: 46px; font-size: 0.95rem; border-radius: 12px; padding: 0 24px; max-width: 320px; width: 100%;">
               <i class="fa-solid fa-plus"></i> Add to List
             </button>
           </div>
@@ -571,6 +613,33 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
       ${relatedHtml}
     `;
+
+    let selectedVariantIdx = 0;
+    window.selectProductVariant = (idx) => {
+      const p = window.__currentProduct;
+      if (!p || !Array.isArray(p.variants) || !p.variants[idx]) return;
+      selectedVariantIdx = idx;
+      const v = p.variants[idx];
+      const priceEl = document.getElementById('pd-active-price');
+      if (priceEl) priceEl.textContent = `₹${v.price}`;
+      document.querySelectorAll('.pd-variant-pill').forEach((btn, i) => {
+        const active = i === idx;
+        btn.style.background = active ? '#14532d' : '#ffffff';
+        btn.style.color = active ? '#ffffff' : '#1e293b';
+        btn.style.borderColor = active ? '#14532d' : '#e2e8f0';
+        btn.style.boxShadow = active ? '0 4px 10px rgba(20, 83, 45, 0.2)' : '0 1px 3px rgba(0,0,0,0.04)';
+      });
+    };
+
+    window.handlePdAddToList = () => {
+      const p = window.__currentProduct;
+      if (!p) return;
+      const hasVariants = Array.isArray(p.variants) && p.variants.length > 0;
+      const activeVar = hasVariants ? p.variants[selectedVariantIdx] : null;
+      const finalPrice = activeVar ? Number(activeVar.price) : (Number(p.price) || 0);
+      const finalUnit = activeVar ? activeVar.unit : (p.unit || '');
+      window.addToShoppingList(p.id, p.name, finalPrice, Number(p.oldPrice) || 0, finalUnit, p.image || '');
+    };
 
     updateParchiUI();
   });

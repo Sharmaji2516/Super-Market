@@ -668,6 +668,63 @@ function saveShoppingList(list) {
   updateParchiUI();
 }
 
+window.handleCatalogAddToList = (pid) => {
+  const product = allProducts.find(p => String(p.id) === String(pid));
+  if (!product) return;
+
+  if (Array.isArray(product.variants) && product.variants.length > 0) {
+    let modal = document.getElementById('variantPickerModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'variantPickerModal';
+      modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(3px);';
+      modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+      <div style="background:#ffffff;border-radius:22px 22px 0 0;max-width:460px;width:100%;padding:14px 18px 24px;box-shadow:0 -10px 40px rgba(0,0,0,0.2);animation:slideUpSheet 0.2s ease;">
+        <div style="width:40px;height:4px;background:#cbd5e1;border-radius:999px;margin:0 auto 14px;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #f1f5f9;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${product.image ? `<img src="${product.image}" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover;border:1px solid #e2e8f0;">` : ''}
+            <div>
+              <div style="font-weight:800;font-size:0.98rem;color:#0f172a;line-height:1.2;">${product.name}</div>
+              <div style="font-size:0.75rem;color:#64748b;font-weight:600;margin-top:2px;">Select Pack Size</div>
+            </div>
+          </div>
+          <button type="button" onclick="document.getElementById('variantPickerModal').style.display='none'" style="background:#f1f5f9;border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:800;color:#475569;font-size:1rem;">&times;</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;max-height:55vh;overflow-y:auto;">
+          ${product.variants.map((v, idx) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;border:1.5px solid #e2e8f0;background:#ffffff;box-shadow:0 2px 6px rgba(15,23,42,0.03);">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="background:#f0fdf4;color:#14532d;border:1px solid #bbf7d0;padding:4px 10px;border-radius:8px;font-weight:800;font-size:0.84rem;">${v.unit}</span>
+                <span style="font-weight:800;font-size:0.98rem;color:#0f172a;">₹${v.price}</span>
+              </div>
+              <button type="button" onclick="window.selectCatalogVariant('${product.id}', ${idx})" style="background:#0c831f;color:#ffffff;border:none;padding:8px 18px;border-radius:10px;font-weight:800;font-size:0.82rem;cursor:pointer;box-shadow:0 2px 8px rgba(12,131,31,0.22);">
+                ADD
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    modal.style.display = 'flex';
+  } else {
+    window.addToShoppingList(product.id, product.name, Number(product.price) || 0, Number(product.oldPrice) || 0, product.unit || '', product.image || '');
+  }
+};
+
+window.selectCatalogVariant = (pid, idx) => {
+  const product = allProducts.find(p => String(p.id) === String(pid));
+  if (!product || !Array.isArray(product.variants) || !product.variants[idx]) return;
+  const v = product.variants[idx];
+  window.addToShoppingList(product.id, product.name, Number(v.price) || 0, Number(product.oldPrice) || 0, v.unit || '', product.image || '');
+  const modal = document.getElementById('variantPickerModal');
+  if (modal) modal.style.display = 'none';
+};
+
 window.addToShoppingList = (id, name, price, oldPrice, unit, image) => {
   let list = getShoppingList();
   const existing = list.find(item => String(item.id) === String(id));
@@ -906,7 +963,7 @@ function renderProductsUI(products) {
 
             <!-- In-Store Shopping List & WhatsApp Stock Check Row -->
             <div class="product-actions-row">
-              <button type="button" class="btn-add-list ${inList ? 'in-list' : ''}" data-pid="${product.id}" onclick="event.stopPropagation(); window.addToShoppingList('${product.id}', '${safeTitle}', ${curP}, ${oldP}, '${safeUnit}', '${safeImg}')">
+              <button type="button" class="btn-add-list ${inList ? 'in-list' : ''}" data-pid="${product.id}" onclick="event.stopPropagation(); window.handleCatalogAddToList('${product.id}')">
                 <i class="fa-solid ${inList ? 'fa-check' : 'fa-plus'}"></i>
                 <span>${inList ? `In List (${inList.qty})` : 'Add to List'}</span>
               </button>

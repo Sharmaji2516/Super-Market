@@ -50,7 +50,21 @@ export async function fetchProductsViaRest() {
           else if (valObj.integerValue !== undefined) parsed[key] = Number(valObj.integerValue);
           else if (valObj.doubleValue !== undefined) parsed[key] = Number(valObj.doubleValue);
           else if (valObj.booleanValue !== undefined) parsed[key] = valObj.booleanValue;
-          else if (valObj.arrayValue !== undefined) parsed[key] = (valObj.arrayValue.values || []).map(v => v.stringValue || v);
+          else if (valObj.arrayValue !== undefined) parsed[key] = (valObj.arrayValue.values || []).map(v => {
+            if (v.stringValue !== undefined) return v.stringValue;
+            if (v.mapValue && v.mapValue.fields) {
+              const obj = {};
+              Object.keys(v.mapValue.fields).forEach(mk => {
+                const mv = v.mapValue.fields[mk];
+                if (mv.stringValue !== undefined) obj[mk] = mv.stringValue;
+                else if (mv.integerValue !== undefined) obj[mk] = Number(mv.integerValue);
+                else if (mv.doubleValue !== undefined) obj[mk] = Number(mv.doubleValue);
+                else if (mv.booleanValue !== undefined) obj[mk] = mv.booleanValue;
+              });
+              return obj;
+            }
+            return v;
+          });
         });
         return parsed;
       });
